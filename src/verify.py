@@ -38,6 +38,11 @@ def main() -> int:
         "environment": {
             "gpu": gpu_info,
         },
+        "student_progress": {
+            "tokenizer": False,
+            "embeddings": False,
+            "attention": False,
+        },
     }
 
     payload = json.dumps(result, indent=2)
