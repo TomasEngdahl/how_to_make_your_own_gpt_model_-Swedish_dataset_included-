@@ -3,42 +3,97 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>VG Lesson: Swedish Dataset GPT — Setup</title>
+    <title>VG Lesson: Build a Tiny GPT on Swedish News (Start Here)</title>
     <style>
       body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; max-width: 840px; margin: 2rem auto; padding: 0 1rem; }
       code, pre { background: #f6f8fa; padding: 0.2rem 0.4rem; border-radius: 4px; }
       pre { padding: 1rem; overflow: auto; }
       h1, h2 { line-height: 1.2; }
       .callout { background: #fffbe6; border: 1px solid #ffe58f; padding: 0.75rem 1rem; border-radius: 6px; }
+      .ok { color: #096; }
+      .warn { color: #b57f00; }
     </style>
   </head>
   <body>
-    <h1>VG Micro-lesson — Setup Guide</h1>
-    <p class="callout"><strong>Start here.</strong> This page guides you to create/activate the <code>.venv</code> and download the dataset.
-    No notebook content is included in Task 1.</p>
+    <h1>VG Micro-lesson — Build a Tiny GPT on Swedish News</h1>
+    <p class="callout"><strong>Start here.</strong> This guide sets up your <code>.venv</code>, downloads data, and shows you exactly how to run the notebook and verification. Active work ~30 minutes; GPU training runs quickly with a 16&nbsp;GB VRAM preset.</p>
 
     <h2>Prerequisites</h2>
     <ul>
-      <li>Python 3.12 installed</li>
-      <li><code>uv</code> package manager installed</li>
+      <li>Python 3.12</li>
+      <li><code>uv</code> (https://github.com/astral-sh/uv)</li>
       <li>Windows PowerShell or bash</li>
+      <li>GPU optional but recommended (NVIDIA with CUDA 11.x/12.x). CPU runs are slower.</li>
     </ul>
 
     <h2>Environment variables</h2>
-    <p>Set <code>DATASET_URL</code> to override dataset source if needed.</p>
+    <p>If you want to override the dataset source, create a <code>.env</code> from <code>.env.example</code> and set:</p>
+    <pre>DATASET_URL=&lt;custom_url&gt;</pre>
 
-    <h2>One-time setup</h2>
-    <p><strong>Windows (PowerShell):</strong></p>
+    <h2>Create and activate the virtual environment (.venv)</h2>
+    <p>Use the provided scripts — they install dependencies in <code>.venv</code> and download the dataset.</p>
+    <h3>Windows (PowerShell)</h3>
     <pre>powershell -ExecutionPolicy Bypass -File scripts\run_lesson.ps1</pre>
-    <p><strong>Linux/Mac:</strong></p>
+    <h3>Linux / macOS</h3>
     <pre>bash scripts/run_lesson.sh</pre>
 
-    <h2>Verification</h2>
-    <p>After setup, run:</p>
-    <pre>python src/verify.py</pre>
+    <p class="warn"><strong>Note:</strong> Nothing is installed to system Python. Everything goes into <code>.venv</code> as required by the specification.</p>
 
-    <!-- Task 1 only: No lesson flow content yet -->
+    <h2>Choose PyTorch backend (if using uv extras)</h2>
+    <p>If your environment uses uv extras for PyTorch wheels, you can select a backend before syncing:</p>
+    <pre>
+# CPU only
+uv sync --extra cpu
+
+# NVIDIA CUDA
+uv sync --extra cu128   # CUDA 12.8
+uv sync --extra cu126   # CUDA 12.6
+uv sync --extra cu118   # CUDA 11.8
+    </pre>
+    <p class="warn">If unsure, skip this. The provided scripts handle a standard setup.</p>
+
+    <h2>Run the lesson</h2>
+    <ol>
+      <li>Open the notebook at <code>notebooks/notebook.ipynb</code> in VS Code or Jupyter.</li>
+      <li>Run the cells in order. Steps 1–4 build concepts; Step 4 trains the tiny GPT with a 16&nbsp;GB-friendly preset.</li>
+      <li>Step 5 is inference-only (no retraining) and compares greedy vs sampled continuations.</li>
+    </ol>
+
+    <h2>Expected runtime (guidance)</h2>
+    <ul>
+      <li><strong>GPU (≈16&nbsp;GB VRAM):</strong> ~2–5 minutes per training run with the quick preset.</li>
+      <li><strong>CPU:</strong> Significantly longer; consider reducing batch/sequence length inside the notebook.</li>
+    </ul>
+
+    <h2>Verification (auto-checks + receipt)</h2>
+    <p>Generate/update the receipt and check environment/data:</p>
+    <pre>python src/verify.py</pre>
+    <p>This writes <code>progress/receipt.json</code> and <code>progress/lesson_progress.json</code>. The receipt includes environment info, data presence, and (in a later version) objective checks for the tokenizer/embeddings/attention and basic training metrics.</p>
+
+    <h2>Dependency pinning</h2>
+    <p>This project uses <code>pyproject.toml</code> with <code>uv</code>. The canonical lockfile is <code>uv.lock</code>, which fully pins all dependencies. No <code>requirements.txt</code> is needed.</p>
+
+    <h2>Submission packaging</h2>
+    <p>Create your submission zip as follows (from the project root):</p>
+    <pre>
+zip -r VG_&lt;Firstname&gt;_&lt;Lastname&gt;_&lt;YYYYMMDD&gt;.zip \
+  index.html README.md LICENSE DATA_LICENSES.md \
+  pyproject.toml uv.lock \
+  notebooks/ src/ scripts/ progress/ data/
+    </pre>
+    <p class="warn">Ensure dataset and model artifacts keep the zip ≤ 0.5–1 GB per the spec. If needed, you may exclude <code>data/downloads</code> and regenerate with the scripts.</p>
+
+    <h2>Troubleshooting</h2>
+    <ul>
+      <li class="ok"><strong>Windows DataLoader crash:</strong> set <code>num_workers=0</code> in the DataLoader (already configured in the notebook).</li>
+      <li class="ok"><strong>Low GPU utilization:</strong> ensure CUDA PyTorch is installed; increase batch size slightly; close other GPU apps.</li>
+      <li class="ok"><strong>Out of memory:</strong> lower <code>BATCH_SIZE</code> or <code>SEQ_LEN</code> in Step 4.</li>
+      <li class="ok"><strong>CUDA not found:</strong> use CPU backend, or install a matching CUDA wheel; see the uv extras section above.</li>
+    </ul>
+
+    <h2>Licensing</h2>
+    <p>All student-produced content is licensed under Apache 2.0 (see <code>LICENSE</code>). External datasets and models are listed with licenses in <code>DATA_LICENSES.md</code>.</p>
   </body>
-  </html>
+</html>
 
 
